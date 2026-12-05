@@ -1,0 +1,39 @@
+name: 2. Build Makima AssetBundle (.unity3d)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  buildBundle:
+    name: Build & Inject hero_lee_skin_high_add.unity3d
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile Makima FBX in Unity 2019.4.33f1
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          unityVersion: 2019.4.33f1
+          targetPlatform: Android
+          buildMethod: BuildMakimaBundle.Build
+          buildsPath: build
+
+      - name: Set up Python & UnityPy
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Inject Makima into original hero_lee_skin_high_add.unity3d
+        run: |
+          pip install UnityPy Pillow
+          python3 scripts/inject_bundle.py
+
+      - name: Upload final hero_lee_skin_high_add.unity3d
+        uses: actions/upload-artifact@v4
+        with:
+          name: hero_lee_skin_high_add.unity3d
+          path: build/Final/hero_lee_skin_high_add.unity3d
+          if-no-files-found: error
